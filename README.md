@@ -11,7 +11,8 @@
 Requires **Orca 1.4.328 or later**. No npm install or build step is needed.
 
 - **In Orca** — Open **Settings → Plugins**, search for **HorizonUI**, then choose **Install** and review the trusted-worker permissions.
-- **Install from GitHub** — Run this in a terminal with the Orca CLI:
+- **Install from a Git URL** — In **Settings → Plugins**, choose **Add plugin → From a Git URL…**, paste `https://github.com/gustavoserao/HorizonUI#v0.4.0`, and review the permissions.
+- **Install with the CLI** — Run this in a terminal with the Orca CLI:
 
   ```sh
   orca plugin install gustavoserao/HorizonUI@v0.4.0 --json
