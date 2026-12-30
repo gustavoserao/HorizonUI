@@ -1,0 +1,11 @@
+{
+  "name": "horizon-ui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ComfyUI workflow editor for Orca",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "smoke": "node scripts/smoke-comfy.mjs"
+  }
+}

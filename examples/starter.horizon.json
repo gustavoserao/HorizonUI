@@ -1,0 +1,89 @@
+{
+  "version": 0.4,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "EmptyImage",
+      "title": "Empty Image",
+      "pos": [
+        60,
+        66
+      ],
+      "size": [
+        232,
+        140
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "EmptyImage"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "widgets_values": [
+        64,
+        64,
+        1,
+        31735
+      ]
+    },
+    {
+      "id": 2,
+      "type": "PreviewImage",
+      "title": "Preview Image",
+      "pos": [
+        350,
+        66
+      ],
+      "size": [
+        232,
+        140
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "PreviewImage"
+      },
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": null
+        }
+      ],
+      "widgets_values": []
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "*"
+    ]
+  ],
+  "last_node_id": 2,
+  "last_link_id": 1,
+  "groups": [],
+  "config": {},
+  "extra": {}
+}

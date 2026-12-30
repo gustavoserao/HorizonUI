@@ -1,0 +1,34 @@
+{
+  "manifestVersion": 2,
+  "id": "horizon-ui",
+  "name": "HorizonUI",
+  "version": "0.1.0",
+  "description": "Build, run, and inspect ComfyUI workflows in Orca.",
+  "engines": { "orca": ">=1.4.328" },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.mjs",
+  "contributes": {
+    "panels": [
+      { "id": "horizon-ui", "title": "HorizonUI", "icon": "layers", "entry": "panel/index.html" }
+    ],
+    "customEditors": [
+      {
+        "id": "workflow",
+        "title": "HorizonUI",
+        "extensions": [".horizon.json"],
+        "entry": "panel/editor.html",
+        "frame": "isolated"
+      }
+    ],
+    "newFiles": [
+      {
+        "id": "workflow",
+        "title": "HorizonUI Workflow",
+        "extension": ".horizon.json",
+        "template": "templates/empty.json"
+      }
+    ]
+  },
+  "capabilities": [{ "kind": "storage:own" }]
+}
