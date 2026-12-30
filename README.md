@@ -8,8 +8,8 @@ A rendered image or video can be sent from the generation history to the editing
 
 1. Use Orca 1.4.328 or later. In **Settings → Plugins → Development folders**, add this repository.
    The CLI equivalent is `orca plugin dev load . --json`.
-2. Review the requested Node worker authority in Orca and start **HorizonUI** in the right sidebar.
-3. Edit the built-in *Beyond the horizon* example or import your media. Start a local ComfyUI
+2. Review the worker permission, then choose **+ → HorizonUI Studio** in Orca. The studio opens in the main editor area.
+3. Import your media or open the [*Beyond the horizon* example](examples/beyond-the-horizon.horizon-edit.json). Start a local ComfyUI
    server when you want to use **Generate**. The default is `http://127.0.0.1:8188`.
 
 ## Edit
@@ -20,9 +20,10 @@ A rendered image or video can be sent from the generation history to the editing
   Move the playhead and choose **Split** to cut a selected clip at that point.
 - Add timed titles, place audio clips and adjust gain. Play or scrub the result in the monitor.
   Choose landscape, portrait or square framing.
-- **Save** writes a project JSON with edit decisions and media references. Reopen it with **Open**
-  and relink external media when prompted. The sidebar also keeps a local draft of the edit decisions.
-  The project JSON and sidebar draft contain no imported media bytes.
+- Orca saves the open studio document as `.horizon-edit.json`. **Save a copy** writes a separate
+  project JSON. Reopen either file in the main editor and relink external media when prompted.
+  **Recover draft** imports any editing draft saved by the earlier sidebar version.
+  Project JSON contains edit decisions and media references.
 - **Export video** renders image-only timelines without audio to a frame-timed WebM where
   WebCodecs is available. Timelines with video or audio use the desktop recorder in real time,
   with MP4 or WebM depending on codec support. Keep the editor visible during real-time export.

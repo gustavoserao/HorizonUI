@@ -6,6 +6,7 @@ export const studioLayout = `
       <button id="ai-edit" class="assistant-trigger" type="button">AI edit</button>
       <button id="new-project" type="button" title="New project">New</button>
       <button id="open-project" type="button">Open</button>
+      <button id="recover-project" type="button" hidden>Recover draft</button>
       <button id="save-project" type="button">Save</button>
       <button id="export-video" class="primary" type="button">Export video</button>
     </div>

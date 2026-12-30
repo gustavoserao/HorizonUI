@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "horizon-ui",
   "name": "HorizonUI",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Edit video, create images and run ComfyUI workflows in Orca.",
   "engines": {
     "orca": ">=1.4.328"
@@ -11,16 +11,16 @@
   "pluginApi": 1,
   "main": "src/worker.ts",
   "contributes": {
-    "panels": [
-      {
-        "id": "horizon-ui",
-        "title": "HorizonUI",
-        "icon": "layers",
-        "entry": "panel/index.html",
-        "whenHidden": "keep"
-      }
-    ],
     "customEditors": [
+      {
+        "id": "studio",
+        "title": "HorizonUI Studio",
+        "extensions": [
+          ".horizon-edit.json"
+        ],
+        "entry": "panel/studio.html",
+        "frame": "isolated"
+      },
       {
         "id": "workflow",
         "title": "HorizonUI",
@@ -32,6 +32,12 @@
       }
     ],
     "newFiles": [
+      {
+        "id": "studio",
+        "title": "HorizonUI Studio",
+        "extension": ".horizon-edit.json",
+        "template": "templates/studio.json"
+      },
       {
         "id": "workflow",
         "title": "HorizonUI Workflow",

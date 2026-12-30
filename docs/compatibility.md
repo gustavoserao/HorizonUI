@@ -1,12 +1,12 @@
 # Compatibility and release roadmap
 
-HorizonUI exposes workflows in an Orca sidebar and full editor backed by a local ComfyUI server.
+HorizonUI opens video projects and workflows in Orca’s main editor, backed by the local ComfyUI server for generation.
 Its UI calls an Orca worker through a bounded JSON bridge. The worker connects to the public ComfyUI
 HTTP and WebSocket APIs over loopback. Workflow JSON, temporary transfers, and model listings stay
 local to the running plugin and engine. The connection URL and sidebar draft are persisted through
 Orca's plugin storage. A full editor tab stores changes in the opened workflow file.
 
-## 0.3 capability matrix
+## 0.4 capability matrix
 
 | Area | 0.1 support | Remaining acceptance criteria |
 |---|---|---|

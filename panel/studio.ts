@@ -9,9 +9,12 @@ import { mountEditAssistant } from './edit-assistant.ts';
 import type { EditBrief } from '../src/edit-assistant.ts';
 
 type Save = (name: string, mimeType: string, data: string | ArrayBuffer) => Promise<void>;
-interface DraftStore {
-  load: () => Promise<unknown>;
+interface StudioDocument {
+  load: () => Promise<string>;
   save: (value: Project) => Promise<void>;
+  onReplace: (listener: (value: string) => void) => Promise<void>;
+  readOnly: () => boolean;
+  previousDraft: () => Promise<unknown>;
 }
 type Selection = { kind: 'clip'; id: string } | { kind: 'title'; index: number };
 const newId = () => crypto.randomUUID();
@@ -48,7 +51,7 @@ function filename(input: string): string {
   return input.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'horizon-project';
 }
 
-export function createStudio(save: Save, draft: DraftStore | undefined, ask: (brief: EditBrief, signal: AbortSignal) => Promise<unknown>) {
+export function createStudio(save: Save, documentBinding: StudioDocument | undefined, ask: (brief: EditBrief, signal: AbortSignal) => Promise<unknown>) {
   const root = locate('studio');
   const media = new Map<string, Asset>();
   const undo: Project[] = [];
@@ -60,6 +63,11 @@ export function createStudio(save: Save, draft: DraftStore | undefined, ask: (br
   let relink: Source | undefined;
   let revision = 0;
   let pendingSave = Promise.resolve();
+  let pendingReplacement: string | undefined;
+  let documentInvalid = false;
+  let documentReady = !documentBinding;
+  let previousDraft: Project | undefined;
+  const canEdit = () => documentReady && !documentInvalid && !documentBinding?.readOnly();
   const scrub = locate<HTMLInputElement>('scrub');
   const mediaFile = locate<HTMLInputElement>('media-file');
   const projectFile = locate<HTMLInputElement>('project-file');
@@ -100,16 +108,19 @@ export function createStudio(save: Save, draft: DraftStore | undefined, ask: (br
     encoded = null;
     compositor.update(project);
     render();
-    if (draft && persist) {
+    if (documentBinding && persist) {
       const snapshot = project;
-      pendingSave = pendingSave.then(() => draft.save(snapshot)).catch((error) => {
-        report(new Error('The edit draft could not be saved. Use Save to keep the project. ' + (error instanceof Error ? error.message : '')));
+      const version = revision;
+      pendingSave = pendingSave.then(() => {
+        if (version === revision && canEdit()) return documentBinding.save(snapshot);
+      }).catch((error) => {
+        report(new Error('Orca could not update the project editor. Use Save a copy to keep the edit. ' + (error instanceof Error ? error.message : '')));
       });
     }
   }
 
   function commit(next: Project) {
-    if (exporting) return;
+    ensureEdit();
     if (next === project) return;
     parseProject(next);
     undo.push(project);
@@ -119,7 +130,7 @@ export function createStudio(save: Save, draft: DraftStore | undefined, ask: (br
   }
 
   function restore(from: Project[], to: Project[]) {
-    if (!from.length || exporting) return;
+    if (!from.length || exporting || !canEdit()) return;
     const previous = from.pop();
     if (!previous) return;
     to.push(project);
@@ -219,6 +230,7 @@ export function createStudio(save: Save, draft: DraftStore | undefined, ask: (br
   function renderInspector() {
     const target = locate('clip-inspector');
     target.replaceChildren();
+    if (!canEdit()) return;
     const selection = selected;
     if (selection?.kind === 'title') {
       const title = project.titles[selection.index];
@@ -307,20 +319,28 @@ export function createStudio(save: Save, draft: DraftStore | undefined, ask: (br
     renderMedia();
     renderTimeline();
     renderInspector();
-    locate<HTMLButtonElement>('undo-edit').disabled = !undo.length;
-    locate<HTMLButtonElement>('redo-edit').disabled = !redo.length;
-    locate<HTMLButtonElement>('split-clip').disabled = selected?.kind !== 'clip';
+    const readOnly = !canEdit();
+    for (const name of ['new-project', 'open-project', 'import-media', 'ai-edit', 'add-title', 'recover-project']) {
+      locate<HTMLButtonElement>(name).disabled = readOnly;
+    }
+    locate<HTMLInputElement>('project-title').readOnly = readOnly;
+    locate<HTMLSelectElement>('aspect').disabled = readOnly;
+    locate<HTMLButtonElement>('undo-edit').disabled = readOnly || !undo.length;
+    locate<HTMLButtonElement>('redo-edit').disabled = readOnly || !redo.length;
+    locate<HTMLButtonElement>('split-clip').disabled = readOnly || selected?.kind !== 'clip';
     locate<HTMLButtonElement>('export-video').disabled = !duration(project);
     locate('export-video').textContent = encoded ? 'Save video' : 'Export video';
   }
 
   async function addMedia(file: Blob, name: string, append = false, match?: Source): Promise<void> {
+    ensureEdit();
     const kind = fileKind(file, name);
     if (match?.kind && kind !== match.kind) throw new Error('Choose a replacement of the same media type.');
     const url = URL.createObjectURL(file);
     const id = match?.id ?? newId();
     try {
       const asset = await inspectAsset(id, match?.name ?? name, kind, url);
+      ensureEdit();
       if (match && asset.source.duration + .05 < match.duration) throw new Error('The replacement is shorter than the original source.');
       const previous = media.get(id);
       if (previous?.url.startsWith('blob:')) URL.revokeObjectURL(previous.url);
@@ -339,6 +359,7 @@ export function createStudio(save: Save, draft: DraftStore | undefined, ask: (br
 
   function ensureEdit() {
     if (exporting) throw new Error('Wait for the current export to finish.');
+    if (!canEdit()) throw new Error('This project is read-only or could not be loaded.');
   }
 
   locate('import-media').addEventListener('click', () => { relink = undefined; mediaFile.click(); });
@@ -355,13 +376,17 @@ export function createStudio(save: Save, draft: DraftStore | undefined, ask: (br
     if (failures.length) showNotice(failures.join('\n'), true);
     else if (files.length) showNotice('');
   });
-  locate('new-project').addEventListener('click', () => {
+  locate('new-project').addEventListener('click', () => guard(() => {
     selected = null;
-    undo.push(project);
-    redo.length = 0;
-    update(createProject());
+    commit(createProject());
     showNotice('');
-  });
+  }));
+  locate('recover-project').addEventListener('click', () => guard(() => {
+    if (!previousDraft) return;
+    selected = null;
+    commit(previousDraft);
+    reportMissingMedia();
+  }));
   locate('open-project').addEventListener('click', () => projectFile.click());
   projectFile.addEventListener('change', async () => {
     const file = projectFile.files?.[0];
@@ -372,9 +397,8 @@ export function createStudio(save: Save, draft: DraftStore | undefined, ask: (br
       if (file.size > 4 * 1024 * 1024) throw new Error('Choose a project JSON file no larger than 4 MiB.');
       const restored = parseProject(JSON.parse(await file.text()));
       selected = null;
-      update(restored, false);
-      const missing = restored.sources.filter((source) => !media.has(source.id)).length;
-      showNotice(missing ? 'Relink ' + missing + ' media item(s) in the Media panel.' : '');
+      commit(restored);
+      reportMissingMedia();
     } catch (error) { report(error); }
   });
   locate('save-project').addEventListener('click', () => {
@@ -398,7 +422,11 @@ export function createStudio(save: Save, draft: DraftStore | undefined, ask: (br
     finally {
       exporting = false;
       lock(false);
-      render();
+      if (pendingReplacement !== undefined) {
+        const replacement = pendingReplacement;
+        pendingReplacement = undefined;
+        replaceDocument(replacement);
+      } else render();
     }
   });
   const projectTitle = locate<HTMLInputElement>('project-title');
@@ -458,27 +486,64 @@ export function createStudio(save: Save, draft: DraftStore | undefined, ask: (br
     },
   });
 
+  function reportMissingMedia() {
+    const missing = project.sources.filter((source) => !media.has(source.id)).length;
+    showNotice(missing ? 'Relink ' + missing + ' media item(s) in the Media panel.' : '');
+  }
+
+  function replaceDocument(value: string) {
+    if (exporting) {
+      pendingReplacement = value;
+      return;
+    }
+    documentReady = true;
+    try {
+      const next = value.trim() ? parseProject(JSON.parse(value)) : createProject();
+      documentInvalid = false;
+      selected = null;
+      update(next, false, false);
+      reportMissingMedia();
+    } catch (error) {
+      documentInvalid = true;
+      revision++;
+      render();
+      report(error);
+    }
+  }
+
+  if (documentBinding) {
+    locate('new-project').textContent = 'Clear timeline';
+    locate('new-project').title = 'Replace this project with an empty timeline';
+    locate('open-project').textContent = 'Import project';
+    locate('save-project').textContent = 'Save a copy';
+    void documentBinding.previousDraft().then((value) => {
+      if (!value) return;
+      previousDraft = parseProject(value);
+      locate('recover-project').hidden = false;
+    }).catch(() => {});
+  }
+
   const startupRevision = revision;
   void (async () => {
     try {
       const url = new URL('./assets/ridge-at-dusk.jpg', import.meta.url).href;
-      const [asset, stored] = await Promise.all([
-        inspectAsset(demoId, 'Ridge at dusk', 'image', url),
-        draft?.load(),
-      ]);
-      media.set(demoId, asset);
-      if (revision !== startupRevision) {
-        compositor.update(project);
-        render();
+      const demo = inspectAsset(demoId, 'Ridge at dusk', 'image', url).then((asset) => {
+        media.set(demoId, asset);
+        return asset;
+      }).catch(() => undefined);
+      if (documentBinding) {
+        const stored = await documentBinding.load();
+        replaceDocument(stored);
+        await documentBinding.onReplace(replaceDocument);
+        if (await demo && project.sources.some((source) => source.id === demoId)) {
+          compositor.update(project);
+          render();
+          reportMissingMedia();
+        }
         return;
       }
-      if (stored) {
-        const restored = parseProject(stored);
-        update(restored, false, false);
-        const missing = restored.sources.filter((source) => !media.has(source.id)).length;
-        if (missing) showNotice('Relink ' + missing + ' media item(s) in the Media panel.');
-        return;
-      }
+      const asset = await demo;
+      if (!asset || revision !== startupRevision) return;
       update({
         ...createProject(), title: 'Beyond the horizon', sources: [asset.source],
         clips: [{ id: 'demo-shot', sourceId: demoId, in: 0, out: 8 }],

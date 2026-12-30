@@ -159,9 +159,20 @@ function $<T extends HTMLElement = HTMLElement>(id: string): T {
 }
 
 const host = (globalThis as typeof globalThis & { orca?: OrcaHost }).orca;
-const studio = createStudio(saveAs, host && document.body.dataset.surface === 'panel' ? {
-  load: () => host.storage.get('edit-draft'),
-  save: (project) => host.storage.set('edit-draft', project),
+const studioSurface = document.body.dataset.surface === 'studio';
+let projectSession: DocumentSession | undefined;
+const readyProject = studioSurface && host?.document
+  ? host.document.session().then((session) => { projectSession = session; return session; })
+  : undefined;
+const studio = createStudio(saveAs, readyProject && host ? {
+  load: async () => (await readyProject).value,
+  save: async (project) => {
+    // change() updates Orca's editor buffer. Orca owns the file save and close prompts.
+    projectSession?.change(JSON.stringify(project, null, 2) + '\n');
+  },
+  onReplace: async (listener) => { (await readyProject).onReplace(listener); },
+  readOnly: () => !projectSession || Boolean(projectSession.readOnly),
+  previousDraft: () => host.storage.get('edit-draft'),
 } : undefined, (brief, signal) => {
   if (!host?.plugin) throw new Error('The editing assistant requires Orca desktop.');
   return host.plugin.request('editing-assistant', { ...brief }, { signal, timeoutMs: 110_000 });
@@ -174,6 +185,7 @@ function switchMode(mode: 'edit' | 'generate') {
   $('mode-generate').setAttribute('aria-pressed', String(!editing));
   if (!editing) {
     studio.pause();
+    void connectSavedEndpoint();
     requestAnimationFrame(() => {
       showCamera();
       if (state.graph.nodes.length) fit();
@@ -1169,8 +1181,22 @@ function openEditorDocument(text: string | null | undefined): void {
   }
 }
 
+let restoredEndpoint = false;
+async function connectSavedEndpoint(): Promise<void> {
+  if (restoredEndpoint || !host || $('generate').hidden) return;
+  restoredEndpoint = true;
+  try {
+    const endpoint = await host.storage.get('endpoint');
+    if (typeof endpoint === 'string' && !state.connected && !state.connecting) {
+      $<HTMLInputElement>('endpoint').value = endpoint;
+      if (!$('generate').hidden) await connectEngine(endpoint);
+      else restoredEndpoint = false;
+    }
+  } catch (error) { report(error); }
+}
+
 async function initialize(): Promise<void> {
-  switchMode(document.body.dataset.surface === 'editor' ? 'generate' : 'edit');
+  switchMode(studioSurface ? 'edit' : 'generate');
   showCamera();
   renderLibrary();
   renderGraph();
@@ -1187,10 +1213,6 @@ async function initialize(): Promise<void> {
     const draft = await host.storage.get('draft');
     if (draft) loadDocument(draft as WorkflowSource);
   }
-  const url = await host.storage.get('endpoint');
-  if (typeof url === 'string') {
-    $<HTMLInputElement>('endpoint').value = url;
-    await connectEngine(url);
-  }
+  if (!$('generate').hidden) fit();
 }
 initialize().catch(report);

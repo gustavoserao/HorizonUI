@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "title": "Beyond the horizon",
+  "aspect": "16:9",
+  "sources": [
+    {
+      "id": "demo-horizon",
+      "name": "Ridge at dusk",
+      "kind": "image",
+      "duration": 3600
+    }
+  ],
+  "clips": [
+    {
+      "id": "demo-shot",
+      "sourceId": "demo-horizon",
+      "in": 0,
+      "out": 8
+    }
+  ],
+  "audio": [],
+  "titles": [
+    {
+      "text": "Beyond the horizon",
+      "start": 0,
+      "end": 2.8
+    }
+  ]
+}
