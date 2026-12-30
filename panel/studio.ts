@@ -5,6 +5,8 @@ import {
 import type { MediaKind, Project, Source } from '../src/timeline.ts';
 import { clock, Compositor, inspectAsset } from './compositor.ts';
 import type { Asset } from './compositor.ts';
+import { mountEditAssistant } from './edit-assistant.ts';
+import type { EditBrief } from '../src/edit-assistant.ts';
 
 type Save = (name: string, mimeType: string, data: string | ArrayBuffer) => Promise<void>;
 interface DraftStore {
@@ -46,7 +48,7 @@ function filename(input: string): string {
   return input.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'horizon-project';
 }
 
-export function createStudio(save: Save, draft?: DraftStore) {
+export function createStudio(save: Save, draft: DraftStore | undefined, ask: (brief: EditBrief, signal: AbortSignal) => Promise<unknown>) {
   const root = locate('studio');
   const media = new Map<string, Asset>();
   const undo: Project[] = [];
@@ -178,20 +180,20 @@ export function createStudio(save: Save, draft?: DraftStore) {
     titles.replaceChildren();
     if (!project.clips.length) video.append(text('small', 'Add a video or image from Media.'));
     if (!project.audio.length) audio.append(text('small', 'Audio'));
-    for (const { clip, start, end: out } of segments(project)) {
+    for (const [index, { clip, start, end: out }] of segments(project).entries()) {
       const source = project.sources.find((item) => item.id === clip.sourceId);
       const asset = media.get(clip.sourceId);
       const poster = asset?.source.kind === 'image' ? asset.url : undefined;
-      video.append(timelineClip(source?.name ?? 'Video', start, out, 'video-clip',
+      video.append(timelineClip('V' + (index + 1) + ' · ' + (source?.name ?? 'Video'), start, out, 'video-clip',
         () => selectClip({ kind: 'clip', id: clip.id }, start), selected?.kind === 'clip' && selected.id === clip.id, poster));
     }
     for (const [index, title] of project.titles.entries()) {
       titles.append(timelineClip(title.text, title.start, title.end, 'title-clip',
         () => selectClip({ kind: 'title', index }, title.start), selected?.kind === 'title' && selected.index === index));
     }
-    for (const item of project.audio) {
+    for (const [index, item] of project.audio.entries()) {
       const source = project.sources.find((entry) => entry.id === item.sourceId);
-      audio.append(timelineClip(source?.name ?? 'Audio', item.start, item.start + item.out - item.in, 'audio-clip',
+      audio.append(timelineClip('A' + (index + 1) + ' · ' + (source?.name ?? 'Audio'), item.start, item.start + item.out - item.in, 'audio-clip',
         () => selectClip({ kind: 'clip', id: item.id }, item.start), selected?.kind === 'clip' && selected.id === item.id));
     }
   }
@@ -442,6 +444,18 @@ export function createStudio(save: Save, draft?: DraftStore) {
       if (event.shiftKey) restore(redo, undo);
       else restore(undo, redo);
     }
+  });
+
+  mountEditAssistant({
+    current: () => ({ project, revision, time: compositor.time }),
+    ask,
+    apply: (candidate, expectedRevision) => {
+      ensureEdit();
+      if (revision !== expectedRevision) throw new Error('The timeline changed. Request a new edit plan.');
+      selected = null;
+      commit(candidate);
+      showNotice('Assistant edits applied. Undo restores the previous timeline.');
+    },
   });
 
   const startupRevision = revision;

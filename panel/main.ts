@@ -162,7 +162,10 @@ const host = (globalThis as typeof globalThis & { orca?: OrcaHost }).orca;
 const studio = createStudio(saveAs, host && document.body.dataset.surface === 'panel' ? {
   load: () => host.storage.get('edit-draft'),
   save: (project) => host.storage.set('edit-draft', project),
-} : undefined);
+} : undefined, (brief, signal) => {
+  if (!host?.plugin) throw new Error('The editing assistant requires Orca desktop.');
+  return host.plugin.request('editing-assistant', { ...brief }, { signal, timeoutMs: 110_000 });
+});
 function switchMode(mode: 'edit' | 'generate') {
   const editing = mode === 'edit';
   $('studio').hidden = !editing;

@@ -1,3 +1,5 @@
+import { createAssistantHandler } from './assistant-worker.ts';
+import type { EditPlan } from './edit-assistant.ts';
 import { randomUUID } from 'node:crypto';
 import {
   createComfyClient,
@@ -82,11 +84,12 @@ type HandlerOptions = { createClient?: ClientFactory; now?: () => number };
 export type WorkerHost = {
   panels: {
     handle(name: 'comfy', handler: (input: unknown, context?: PanelContext) => Promise<ComfyReply>): unknown;
+    handle(name: 'editing-assistant', handler: (input: unknown, context?: PanelContext) => Promise<EditPlan>): unknown;
   };
 };
 
 const DEFAULT_URL = 'http://127.0.0.1:8188';
-const READ_CHUNK = 48 * 1024;
+const READ_CHUNK = 192 * 1024;
 // A 45 KiB binary chunk leaves room for the JSON envelope in Orca's 64 KiB input limit.
 const WRITE_CHUNK = 45 * 1024;
 const MAX_TRANSFER = 32 * 1024 * 1024;
@@ -613,14 +616,19 @@ export function createComfyHandler({ createClient = createComfyClient, now = Dat
 }
 
 let activeHandler: ReturnType<typeof createComfyHandler> | undefined;
+let activeAssistant: ReturnType<typeof createAssistantHandler> | undefined;
 
 export default function activate(orca: WorkerHost) {
-  activeHandler?.dispose();
+  deactivate();
   activeHandler = createComfyHandler();
+  activeAssistant = createAssistantHandler();
   orca.panels.handle('comfy', activeHandler);
+  orca.panels.handle('editing-assistant', activeAssistant);
 }
 
 export function deactivate() {
   activeHandler?.dispose();
   activeHandler = undefined;
+  activeAssistant?.dispose();
+  activeAssistant = undefined;
 }

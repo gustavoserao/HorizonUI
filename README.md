@@ -29,6 +29,27 @@ A rendered image or video can be sent from the generation history to the editing
   After rendering, use **Save video** to pick a destination. Exports are limited to 180 seconds and
   the host's 64 MiB save limit.
 
+## Edit with GPT or Claude
+
+Open **AI edit** from the timeline studio. Choose **GPT · Codex** or **Claude**, select an
+editing skill, and describe the changes. Optionally paste timestamped notes or a transcript,
+or load a local `SKILL.md` containing up to 6,000 characters of editing instructions. Try the
+[short-form editing skill](examples/skills/shorts-from-transcript/SKILL.md).
+
+- The Orca host must have the selected CLI installed and signed in. GPT uses Codex CLI and Claude
+  uses Claude Code. HorizonUI uses those local sessions and stores no provider keys.
+- The selected assistant receives the prompt, skill text, optional notes, timeline timings and
+  existing titles. Media bytes, file paths and filenames stay in the editor. The CLI runs in an
+  isolated working folder with shell and agent tools disabled for planning.
+- **Propose edits** returns a reviewable list. **Apply edits** updates the timeline as one
+  undoable change. A changed timeline invalidates an outstanding proposal.
+- A plan can trim, split, remove or reorder clips, cut a time range across tracks, insert
+  timed titles, change aspect ratio or adjust audio gain. Use timestamped notes for
+  decisions that require knowing what was said or what appears on screen.
+
+Example prompt: “Remove the first two seconds and add the title ‘Beyond the horizon’ for the
+first second of the resulting edit.”
+
 ## Generate
 
 - Open **Text to image** to select a local checkpoint, describe an image and build the workflow.
@@ -41,7 +62,7 @@ A rendered image or video can be sent from the generation history to the editing
   [image workflow](examples/starter.horizon.json) or the [video workflow](examples/color-video.horizon.json).
 
 HorizonUI's worker connects to ComfyUI over loopback and uses its own storage for the connection
-URL and workflow draft. ComfyUI and its installed nodes execute with their own permissions.
+URL and workflow draft. It contacts the selected model provider only when an edit plan is requested. ComfyUI and its installed nodes execute with their own permissions.
 The current capability matrix and remaining work are in the [roadmap](docs/compatibility.md).
 
 ## Develop

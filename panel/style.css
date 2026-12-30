@@ -274,3 +274,15 @@ progress { width: 100%; accent-color: var(--accent); }
 #quick-image p:empty { display: none; }
 #quick-image button { justify-self: start; }
 .quick-settings { display: flex; flex-wrap: wrap; gap: 10px; }
+.assistant-trigger { color: var(--accent); font-weight: 650; }
+#edit-assistant { width: min(94vw, 540px); }
+#assistant-form, .assistant-result { display: grid; gap: 8px; padding: 10px 12px; }
+#assistant-form label { display: grid; gap: 3px; }
+#assistant-form textarea { width: 100%; resize: vertical; }
+#assistant-form > button { justify-self: start; }
+.assistant-options, .assistant-skill { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.assistant-skill span { color: var(--muted); overflow-wrap: anywhere; }
+.assistant-result p:empty { display: none; }
+.assistant-result :is(ol, ul) { margin: 0; padding-left: 20px; }
+#assistant-status[data-error=true] { color: var(--warning); }
+#assistant-limitations { color: var(--muted); }

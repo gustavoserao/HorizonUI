@@ -1,6 +1,7 @@
 /** Options accepted by the Orca plugin request channel. */
 export interface PluginRequestOptions {
   timeoutMs?: number;
+  signal?: AbortSignal;
 }
 
 /** Subset of the Orca panel host (`globalThis.orca`) used by HorizonUI. */

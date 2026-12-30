@@ -3,6 +3,7 @@ export const studioLayout = `
   <div class="studio-head">
     <div class="project-heading"><span class="project-label">PROJECT</span><input id="project-title" aria-label="Project name" maxlength="100"></div>
     <div class="project-actions">
+      <button id="ai-edit" class="assistant-trigger" type="button">AI edit</button>
       <button id="new-project" type="button" title="New project">New</button>
       <button id="open-project" type="button">Open</button>
       <button id="save-project" type="button">Save</button>
@@ -49,5 +50,31 @@ export const studioLayout = `
       </div>
     </div>
   </section>
+  <dialog id="edit-assistant">
+    <header><h2>Edit with AI</h2><button id="assistant-close" type="button">Close</button></header>
+    <form id="assistant-form">
+      <div class="assistant-options">
+        <label>Assistant<select id="assistant-provider"><option value="gpt">GPT · Codex</option><option value="claude">Claude</option></select></label>
+        <label>Editing skill<select id="assistant-skill"></select></label>
+      </div>
+      <div class="assistant-skill"><button id="assistant-add-skill" type="button">Load SKILL.md</button>
+        <input id="assistant-skill-file" type="file" accept=".md,text/markdown,text/plain" hidden>
+        <span id="assistant-skill-name"></span><button id="assistant-clear-skill" type="button" hidden>Remove</button>
+      </div>
+      <label>What should change?<textarea id="assistant-prompt" maxlength="4000" rows="3" placeholder="Remove the first two seconds and add an opening title." required></textarea></label>
+      <label>Timestamped notes or transcript <span class="meta">optional</span>
+        <textarea id="assistant-notes" maxlength="6000" rows="2" placeholder="00:00–00:02 · test shot, cut it"></textarea>
+      </label>
+      <p class="meta">The selected assistant receives your prompt, notes, skill text, clip timings and title text.</p>
+      <button id="assistant-submit" class="primary" type="submit">Propose edits</button>
+    </form>
+    <div class="assistant-result">
+      <p id="assistant-status" role="status" aria-live="polite"></p>
+      <p id="assistant-summary"></p>
+      <ol id="assistant-steps" hidden></ol>
+      <ul id="assistant-limitations" hidden></ul>
+    </div>
+    <footer><button id="assistant-apply" type="button" disabled>Apply edits</button></footer>
+  </dialog>
 </section>
 `;

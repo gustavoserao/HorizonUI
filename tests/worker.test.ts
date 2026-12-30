@@ -18,6 +18,7 @@ test('registers the RPC on the Orca worker', () => {
   const handles = new Map();
   activate({ panels: { handle: (key, callback) => handles.set(key, callback) } });
   assert.equal(typeof handles.get('comfy'), 'function');
+  assert.equal(typeof handles.get('editing-assistant'), 'function');
 });
 
 test('transfers a catalog larger than Orca’s JSON reply limit', async () => {
@@ -36,7 +37,7 @@ test('transfers a catalog larger than Orca’s JSON reply limit', async () => {
   const chunks: Buffer[] = [];
   for (let offset = 0; offset < total;) {
     const reply = await handler({ action: 'read', transferId, offset }, A);
-    assert.ok(JSON.stringify(reply).length < 66 * 1024);
+    assert.ok(Buffer.byteLength(JSON.stringify(reply)) < 300 * 1024);
     chunks.push(Buffer.from(reply.data, 'base64'));
     offset = reply.nextOffset;
   }

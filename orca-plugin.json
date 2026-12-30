@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "horizon-ui",
   "name": "HorizonUI",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Edit video, create images and run ComfyUI workflows in Orca.",
   "engines": {
     "orca": ">=1.4.328"
