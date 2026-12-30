@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "horizon-ui",
   "name": "HorizonUI",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Edit video, create images and run ComfyUI workflows in Orca.",
   "engines": {
     "orca": ">=1.4.328"
@@ -78,5 +78,6 @@
       "alt": "The AI edit dialog with GPT selected and a sample trimming request",
       "caption": "Describe a cut and review the proposed edits."
     }
-  ]
+  ],
+  "license": "MIT"
 }

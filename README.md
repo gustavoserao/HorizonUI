@@ -11,11 +11,11 @@
 Requires **Orca 1.4.328 or later**. No npm install or build step is needed.
 
 - **In Orca** — Open **Settings → Plugins**, search for **HorizonUI**, then choose **Install** and review the trusted-worker permissions.
-- **Install from a Git URL** — In **Settings → Plugins**, choose **Add plugin → From a Git URL…**, paste `https://github.com/gustavoserao/HorizonUI#v0.4.0`, and review the permissions.
+- **Install from a Git URL** — In **Settings → Plugins**, choose **Add plugin → From a Git URL…**, paste `https://github.com/gustavoserao/HorizonUI#v0.4.1`, and review the permissions.
 - **Install with the CLI** — Run this in a terminal with the Orca CLI:
 
   ```sh
-  orca plugin install gustavoserao/HorizonUI@v0.4.0 --json
+  orca plugin install gustavoserao/HorizonUI@v0.4.1 --json
   ```
 
   Orca prints the permissions and a command with the approval fingerprint for this release. Review the prompt and run that command to finish installing.
@@ -109,5 +109,5 @@ For local development, load the folder with `orca plugin dev load . --json`.
 For a release, keep both version fields in sync, tag the validated commit as `v<version>`,
 and keep the `orca-plugin` topic on the public repository. See the [Orca publishing guide](https://github.com/stablyai/orca/blob/main/docs/reference/plugin-authoring.md#4-list-it-in-the-orca-plugin-directory).
 
-HorizonUI is an independent project. [ComfyUI](https://github.com/Comfy-Org/ComfyUI) and
+HorizonUI is available under the [MIT License](LICENSE). It is an independent project. [ComfyUI](https://github.com/Comfy-Org/ComfyUI) and
 [Orca](https://github.com/stablyai/orca) are separate projects.
