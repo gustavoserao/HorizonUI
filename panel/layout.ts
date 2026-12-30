@@ -1,6 +1,18 @@
+import { studioLayout } from './studio-layout.ts';
+
 export const layout = `
+  <header class="app-bar">
+    <div class="brand"><img src="./assets/horizon-icon.png" width="34" height="34" alt=""><h1>HorizonUI</h1></div>
+    <nav class="mode-switch" aria-label="Studio workspace">
+      <button id="mode-edit" type="button" aria-pressed="true">Edit</button>
+      <button id="mode-generate" type="button" aria-pressed="false">Generate</button>
+    </nav>
+    <span class="app-spacer"></span>
+  </header>
+  ${studioLayout}
+  <section id="generate" class="generate" aria-label="ComfyUI workflow editor" hidden>
   <header class="toolbar">
-    <div class="identity"><span class="mark" aria-hidden="true">H</span><h1>HorizonUI</h1></div>
+    <h2>Workflow</h2>
     <button id="connection" class="quiet" type="button"><span class="lamp"></span><span id="connection-label">Connect engine</span></button>
     <span class="spacer"></span>
     <button id="import-button" type="button">Import</button>
@@ -20,6 +32,17 @@ export const layout = `
     <input id="endpoint" type="url" value="http://127.0.0.1:8188" required>
     <button type="submit">Connect</button>
   </form>
+  <details id="image-creator">
+    <summary>Text to image</summary>
+    <form id="quick-image">
+      <label>Describe the image<textarea id="image-prompt" rows="2" required placeholder="A landscape at dusk, wide lens, soft violet light"></textarea></label>
+      <label>What to avoid<textarea id="image-negative" rows="1"></textarea></label>
+      <div class="quick-settings"><label>Checkpoint<select id="image-checkpoint" disabled></select></label>
+      <label>Canvas<select id="image-size"><option value="512x512">Square · 512</option><option value="768x512">Landscape · 768 × 512</option><option value="512x768">Portrait · 512 × 768</option></select></label></div>
+      <p id="image-model-status" class="meta">Connect a ComfyUI engine with a checkpoint model.</p>
+      <button id="create-image" class="primary" type="submit" disabled>Generate image</button>
+    </form>
+  </details>
   <div id="notice" role="status" aria-live="polite" hidden></div>
   <main class="workspace">
     <aside id="library" class="region" aria-label="Node library">
@@ -64,6 +87,7 @@ export const layout = `
   <dialog id="media-dialog">
     <header><strong id="media-name">Output</strong><button id="close-media" type="button">Close</button></header>
     <div id="media-content"></div>
-    <footer><button id="save-media" type="button">Save file</button></footer>
+    <footer><button id="add-generated" type="button">Add to timeline</button><button id="save-media" type="button">Save file</button></footer>
   </dialog>
+  </section>
 `;

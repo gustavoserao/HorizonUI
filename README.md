@@ -1,52 +1,57 @@
 # HorizonUI
 
-HorizonUI is an Orca plugin for building and running ComfyUI workflows. It uses the node catalog,
-models, and execution engine from ComfyUI. It provides its own graph editor as an Orca sidebar
-and as a full editor for `.horizon.json` files.
+HorizonUI is a TypeScript studio for Orca. **Edit** brings together a media bin, video preview
+and an editing timeline. **Generate** uses the local ComfyUI engine for image and video workflows.
+A rendered image or video can be sent from the generation history to the editing timeline.
 
-## Install locally
+## Start
 
-1. Start a local ComfyUI server. HorizonUI defaults to `http://127.0.0.1:8188`.
-2. In Orca 1.4.328 or later, open **Settings → Plugins → Development folders** and add this
-   repository. The CLI alternative is `orca plugin dev load . --json` from its root.
-3. Review the worker permission and approve it in Orca. HorizonUI uses the worker to reach the
-   loopback server and uses its own Orca storage for the server URL and the sidebar draft.
-4. Open **HorizonUI** in the right sidebar, select **Connect engine** if needed, and connect to the local
-   server. A different loopback port can be entered in the connection form.
+1. Use Orca 1.4.328 or later. In **Settings → Plugins → Development folders**, add this repository.
+   The CLI equivalent is `orca plugin dev load . --json`.
+2. Review the requested Node worker authority in Orca and start **HorizonUI** in the right sidebar.
+3. Edit the built-in *Beyond the horizon* example or import your media. Start a local ComfyUI
+   server when you want to use **Generate**. The default is `http://127.0.0.1:8188`.
 
-Use **Open starter workflow** to queue a small test image without downloading a model. To work
-in a full editor tab, create a **HorizonUI Workflow** from Orca's new-tab menu or open
-[examples/starter.horizon.json](examples/starter.horizon.json).
-[examples/color-video.horizon.json](examples/color-video.horizon.json) creates sample MP4 and WebM video files.
+## Edit
 
-## Workflow
+- Import video, still images and audio from the **Media** panel. Use **+** on an asset to add it to
+  the visual or audio track. Formats depend on the Orca desktop player.
+- Select a clip on the timeline to trim its in and out points, reorder it or remove it.
+  Move the playhead and choose **Split** to cut a selected clip at that point.
+- Add timed titles, place audio clips and adjust gain. Play or scrub the result in the monitor.
+  Choose landscape, portrait or square framing.
+- **Save** writes a project JSON with edit decisions and media references. Reopen it with **Open**
+  and relink external media when prompted. The sidebar also keeps a local draft of the edit decisions.
+  The project JSON and sidebar draft contain no imported media bytes.
+- **Export video** renders image-only timelines without audio to a frame-timed WebM where
+  WebCodecs is available. Timelines with video or audio use the desktop recorder in real time,
+  with MP4 or WebM depending on codec support. Keep the editor visible during real-time export.
+  After rendering, use **Save video** to pick a destination. Exports are limited to 180 seconds and
+  the host's 64 MiB save limit.
 
-Search the node catalog to add nodes. Select an output socket and then a compatible input to
-connect them. The inspector exposes widget values, upload controls for supported image inputs,
-and link removal. Drag nodes to move them. Drag the canvas background to pan and use the wheel
-or toolbar to zoom. Use Cmd/Ctrl+Z to undo and Shift+Cmd/Ctrl+Z to redo.
+## Generate
 
-Import ComfyUI workflow JSON, API prompt JSON, or a PNG that carries ComfyUI workflow metadata. Export either format from the **Export** menu.
-Use **Run workflow** to submit to the local engine. **Runs** shows queue entries, recent history,
-and output previews. Video playback depends on the format supported by Orca's desktop webview.
-**Library** lists the server's model folders and example workflow templates supplied by installed nodes.
+- Open **Text to image** to select a local checkpoint, describe an image and build the workflow.
+  A model compatible with the standard checkpoint-loader workflow is required.
+- Build graphs with nodes discovered from ComfyUI. Import workflow JSON, API prompt JSON or
+  ComfyUI metadata in PNG. Export the workflow or the API prompt from the **Export** menu.
+- Use **Run workflow** or **Generate image**. **Runs** lists recent execution history and output
+  previews. Choose **Add to timeline** on a supported output to use it in **Edit**.
+- Open a `.horizon.json` workflow in a full Orca editor tab. Try the model-free
+  [image workflow](examples/starter.horizon.json) or the [video workflow](examples/color-video.horizon.json).
 
-## Compatibility
-
-HorizonUI 0.1 targets local workflow editing and execution. Model-backed image and video jobs
-require the matching ComfyUI models and nodes. The project separates the tested surface from work
-remaining on custom frontend extensions, subgraphs, model and package management, Comfy Hub,
-Comfy Cloud, and desktop builds. [Compatibility and release roadmap](docs/compatibility.md)
-
-HorizonUI can reach HTTP loopback origins with a configured port. The Orca plugin approval grants
-its Node worker the authority of the signed-in OS account. The implementation uses that worker
-for the ComfyUI API. ComfyUI and its installed nodes retain their own behavior and permissions.
+HorizonUI's worker connects to ComfyUI over loopback and uses its own storage for the connection
+URL and workflow draft. ComfyUI and its installed nodes execute with their own permissions.
+The current capability matrix and remaining work are in the [roadmap](docs/compatibility.md).
 
 ## Develop
 
-Use Node.js 22 or later for the local checks. Runtime code and tests have zero npm dependencies.
+Use Node.js 22.18.0 or later. The plugin ships TypeScript source, which Orca loads directly.
+There are zero npm runtime dependencies.
 
 ```sh
+npm ci
+npm run typecheck
 npm test
 orca plugin validate . --json
 orca plugin check . --json
@@ -54,19 +59,13 @@ npm run smoke
 npm run smoke -- --execute
 ```
 
-The default smoke verifies the catalog and queue against a running ComfyUI server. Add
-`--execute` to queue one model-free workflow, check its completion in history, and verify the
-returned 64 × 64 PNG. ComfyUI writes that preview to its own temporary output area.
+The smoke command reads the local catalog and queue. The execute variant additionally submits
+one model-free workflow and verifies its temporary PNG. The worker, graph, media metadata and
+timeline model are in `src/`. Orca views and the player are in `panel/`.
 
-- `panel/` contains the native editor and sidebar view.
-- `src/` contains the graph, file import, ComfyUI client and Orca worker.
-- `tests/` contains unit tests for wire formats, graph behavior and the worker bridge.
-- `examples/` contains workflows that are safe to run without a model.
-- `docs/` contains the compatibility matrix and publication gates.
-
-For release packaging, validate against the target Orca version, update the matching versions in
-`orca-plugin.json` and `package.json`, then tag the release in the publishing repository after
-review. [Orca's plugin authoring guide](https://github.com/stablyai/orca/blob/main/docs/reference/plugin-authoring.md)
+For release packaging, validate on the target Orca version, update the versions in
+`orca-plugin.json` and `package.json`, and tag the reviewed commit in the publishing repository.
+[Orca plugin authoring guide](https://github.com/stablyai/orca/blob/main/docs/reference/plugin-authoring.md)
 
 HorizonUI is an independent project. [ComfyUI](https://github.com/Comfy-Org/ComfyUI) and
 [Orca](https://github.com/stablyai/orca) are separate projects.

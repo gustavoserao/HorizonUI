@@ -4,6 +4,14 @@ const maxChunks = 100_000;
 const maxCandidates = 8;
 const textTypes = new Set(['tEXt', 'zTXt', 'iTXt']);
 
+interface MetadataCandidate {
+  type: string;
+  payload: Uint8Array;
+  separator: number;
+  checkedBytes: Uint8Array;
+  checksum: number;
+}
+
 const crcTable = Uint32Array.from({ length: 256 }, (_, value) => {
   let crc = value;
   for (let bit = 0; bit < 8; bit++) {
@@ -12,22 +20,22 @@ const crcTable = Uint32Array.from({ length: 256 }, (_, value) => {
   return crc;
 });
 
-function crc32(bytes) {
+function crc32(bytes: Uint8Array): number {
   let crc = 0xffffffff;
   for (const byte of bytes) crc = (crc >>> 8) ^ crcTable[(crc ^ byte) & 0xff];
   return (crc ^ 0xffffffff) >>> 0;
 }
 
-function ascii(bytes) {
+function ascii(bytes: Uint8Array): string {
   return String.fromCharCode(...bytes);
 }
 
-function metadataCandidates(bytes) {
+function metadataCandidates(bytes: Uint8Array): MetadataCandidate[] {
   if (!signature.every((byte, index) => bytes[index] === byte)) {
     throw new Error('This file does not have a valid PNG signature.');
   }
 
-  const candidates = { workflow: [], prompt: [] };
+  const candidates: Record<'workflow' | 'prompt', MetadataCandidate[]> = { workflow: [], prompt: [] };
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let offset = signature.length;
   let chunkCount = 0;
@@ -51,7 +59,7 @@ function metadataCandidates(bytes) {
       const separator = payload.subarray(0, 80).indexOf(0);
       if (separator > 0) {
         const keyword = ascii(payload.subarray(0, separator));
-        if (Object.hasOwn(candidates, keyword) && candidates[keyword].length < maxCandidates) {
+        if ((keyword === 'workflow' || keyword === 'prompt') && candidates[keyword].length < maxCandidates) {
           candidates[keyword].push({
             type, payload, separator, checkedBytes: bytes.subarray(offset + 4, end), checksum: view.getUint32(end),
           });
@@ -67,22 +75,22 @@ function tooLarge() {
   return new Error('Embedded workflow metadata exceeds the 8 MiB limit.');
 }
 
-async function decompress(data) {
+async function decompress(data: Uint8Array): Promise<Uint8Array> {
   if (typeof DecompressionStream !== 'function') {
     throw new Error('This runtime cannot decompress embedded PNG workflow metadata.');
   }
 
   let offset = 0;
-  const stream = new ReadableStream({
+  const stream = new ReadableStream<BufferSource>({
     pull(controller) {
       const next = Math.min(offset + 4096, data.length);
-      controller.enqueue(data.subarray(offset, next));
+      controller.enqueue(new Uint8Array(data.subarray(offset, next)));
       offset = next;
       if (offset === data.length) controller.close();
     },
   });
   const reader = stream.pipeThrough(new DecompressionStream('deflate')).getReader();
-  const chunks = [];
+  const chunks: Uint8Array[] = [];
   let size = 0;
   try {
     while (true) {
@@ -113,15 +121,15 @@ async function decompress(data) {
   return result;
 }
 
-function latin1(bytes) {
-  const pieces = [];
+function latin1(bytes: Uint8Array): string {
+  const pieces: string[] = [];
   for (let offset = 0; offset < bytes.length; offset += 4096) {
     pieces.push(ascii(bytes.subarray(offset, offset + 4096)));
   }
   return pieces.join('');
 }
 
-async function readText({ type, payload, separator, checkedBytes, checksum }) {
+async function readText({ type, payload, separator, checkedBytes, checksum }: MetadataCandidate): Promise<string> {
   if (payload.length > maxMetadataBytes) throw tooLarge();
   if (crc32(checkedBytes) !== checksum) throw new Error('A PNG workflow text chunk failed its checksum.');
   const headerEnd = separator + 1;
@@ -149,7 +157,7 @@ async function readText({ type, payload, separator, checkedBytes, checksum }) {
   }
 }
 
-export async function readPngWorkflow(data) {
+export async function readPngWorkflow(data: unknown): Promise<string> {
   const bytes = data instanceof ArrayBuffer ? new Uint8Array(data) : data;
   if (!(bytes instanceof Uint8Array)) throw new Error('Select a PNG image to import a ComfyUI workflow.');
 
@@ -160,7 +168,7 @@ export async function readPngWorkflow(data) {
   for (const candidate of candidates) {
     try {
       const text = await readText(candidate);
-      let json;
+      let json: unknown;
       try {
         json = JSON.parse(text);
       } catch {

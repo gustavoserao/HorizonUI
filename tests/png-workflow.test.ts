@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { crc32, deflateSync } from 'node:zlib';
-import { readPngWorkflow } from '../src/png-workflow.mjs';
+import { readPngWorkflow } from '../src/png-workflow.ts';
 
 const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 const empty = Buffer.alloc(0);
 
-function chunk(type, contents) {
+function chunk(type: string, contents: Uint8Array): Buffer {
   const header = Buffer.alloc(8);
   header.writeUInt32BE(contents.length, 0);
   header.write(type, 4, 'ascii');
@@ -15,23 +15,23 @@ function chunk(type, contents) {
   return Buffer.concat([header, contents, checksum]);
 }
 
-function image(...metadata) {
+function image(...metadata: Uint8Array[]): Buffer {
   const header = Buffer.from('00000001000000010806000000', 'hex');
   const pixels = deflateSync(Buffer.from([0, 30, 60, 80, 255]));
   return Buffer.concat([signature, chunk('IHDR', header), chunk('IDAT', pixels), ...metadata, chunk('IEND', empty)]);
 }
 
-function text(keyword, value) {
+function text(keyword: string, value: string): Buffer {
   return chunk('tEXt', Buffer.from(`${keyword}\0${value}`, 'latin1'));
 }
 
-function compressedText(keyword, value) {
+function compressedText(keyword: string, value: string): Buffer {
   return chunk('zTXt', Buffer.concat([
     Buffer.from(`${keyword}\0\0`), deflateSync(Buffer.from(value, 'latin1')),
   ]));
 }
 
-function internationalText(keyword, value, compressed = false) {
+function internationalText(keyword: string, value: string, compressed = false): Buffer {
   const content = Buffer.from(value);
   const prefix = Buffer.from(`${keyword}\0${compressed ? '\x01' : '\0'}\0pt-BR\0Descrição local\0`);
   return chunk('iTXt', Buffer.concat([prefix, compressed ? deflateSync(content) : content]));

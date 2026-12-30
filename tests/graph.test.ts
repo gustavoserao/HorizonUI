@@ -3,9 +3,10 @@ import { test } from "node:test";
 import {
   addNode, compilePrompt, connect, createGraph, disconnect, exportWorkflow,
   getInputs, getNodeInputs, getOutputs, importWorkflow, moveNode, removeNode, setWidget,
-} from "../src/graph.mjs";
+  type Catalog, type DynamicComboOption, type InputDescriptor, type InputDescriptors, type InputOptions,
+} from "../src/graph.ts";
 
-const catalog = {
+const catalog: Catalog = {
   Source: {
     display_name: "Source image",
     input: { required: { resolution: ["INT", { default: 64, min: 16, max: 1024 }] } },
@@ -89,9 +90,11 @@ test("preserves version 1 state, object links and opaque node fields", () => {
   delete saved.last_link_id;
   saved.state = { lastNodeId: 23, lastLinkId: 10, lastGroupid: 4, lastRerouteId: 2 };
   saved.reroutes = [{ id: 2, pos: [15, 22], linkIds: [1] }];
-  saved.links = saved.links.map(([id, origin_id, origin_slot, target_id, target_slot, type]) => ({
-    id, origin_id, origin_slot, target_id, target_slot, type, parentId: 2,
-  }));
+  saved.links = saved.links.map((link) => {
+    if (!Array.isArray(link)) throw new Error("Expected a legacy link tuple in this fixture.");
+    const [id, origin_id, origin_slot, target_id, target_slot, type] = link;
+    return { id, origin_id, origin_slot, target_id, target_slot, type, parentId: 2 };
+  });
   saved.nodes[0].opaque = { keep: true };
   const restored = exportWorkflow(importWorkflow(JSON.stringify(saved), catalog), catalog);
   assert.deepEqual(restored.state, saved.state);
@@ -102,13 +105,13 @@ test("preserves version 1 state, object links and opaque node fields", () => {
 
 test("reimports an API prompt, keeps metadata and drops unreachable draft nodes", () => {
   const prompt = compilePrompt(sampleGraph(), catalog);
-  prompt["3"]._meta.color = "teal";
+  prompt["3"]._meta = { ...prompt["3"]._meta, color: "teal" };
   prompt["draft"] = { class_type: "MissingExtension", inputs: {} };
   const graph = importWorkflow({ prompt }, catalog);
   assert.equal(graph.nodes.length, 4);
   assert.equal(graph.links.length, 2);
   const compiled = compilePrompt(graph, catalog);
-  assert.equal(compiled["3"]._meta.color, "teal");
+  assert.equal(compiled["3"]._meta?.color, "teal");
   assert.equal(compiled.draft, undefined);
   assert.deepEqual(compiled["2"].inputs, prompt["2"].inputs);
 });
@@ -130,7 +133,9 @@ test("translates bypass and reroutes in compatible saved workflows", () => {
     id: 4, type: "Reroute", pos: [100, 100], inputs: [{ name: "", type: "*", link: 3 }],
     outputs: [{ name: "", type: "IMAGE", links: [2] }],
   });
-  saved.links[1][1] = 4;
+  const rerouteLink = saved.links[1];
+  assert.ok(Array.isArray(rerouteLink));
+  rerouteLink[1] = 4;
   saved.links.push([3, 2, 0, 4, 0, "IMAGE"]);
 
   const graph = importWorkflow(saved, catalog);
@@ -141,6 +146,7 @@ test("translates bypass and reroutes in compatible saved workflows", () => {
 
 test("turns frontend primitive links into literal values in the API prompt", () => {
   const saved = exportWorkflow(sampleGraph(), catalog);
+  assert.ok(saved.nodes[2].inputs);
   saved.nodes[2].inputs.push({ name: "label", type: "STRING", link: 3, widget: { name: "label" } });
   saved.nodes.push({
     id: 4, type: "PrimitiveNode", widgets_values: ["From a primitive"],
@@ -159,8 +165,10 @@ test("rejects malformed saved workflows and missing API link origins", () => {
     /missing node "missing"/);
 });
 
-const dynamic = (options, extra = {}) => ["COMFY_DYNAMICCOMBO_V3", { ...extra, options }];
-const option = (key, required = {}, optional = {}) => ({ key, inputs: { required, optional } });
+const dynamic = (options: DynamicComboOption[], extra: InputOptions = {}): InputDescriptor =>
+  ["COMFY_DYNAMICCOMBO_V3", { ...extra, options }];
+const option = (key: string, required: InputDescriptors = {}, optional: InputDescriptors = {}): DynamicComboOption =>
+  ({ key, inputs: { required, optional } });
 const commonCodecs = [
   option("auto"),
   option("h264", {}, { encoding: dynamic([
@@ -168,7 +176,7 @@ const commonCodecs = [
     option("re-encode", { crf: ["FLOAT", { default: 18, min: 0, max: 51 }] }),
   ]) }),
 ];
-const videoCatalog = {
+const videoCatalog: Catalog = {
   CreateVideo: { output: ["VIDEO"], input: { required: {} } },
   SaveVideo: {
     name: "SaveVideo", output_node: true, output: ["VIDEO"],
@@ -208,7 +216,7 @@ test("chooses nested dynamic widget branches and emits dotted ComfyUI V3 inputs"
   graph = importWorkflow(saved, videoCatalog);
   assert.equal(compilePrompt(graph, videoCatalog)["2"].inputs["format.codec.encoding.crf"], 23);
   graph = setWidget(graph, "2", "format", "mov");
-  assert.deepEqual(getNodeInputs(graph.nodes[1], videoCatalog).at(-1).choices, ["prores"]);
+  assert.deepEqual(getNodeInputs(graph.nodes[1], videoCatalog).at(-1)?.choices, ["prores"]);
   assert.deepEqual(compilePrompt(graph, videoCatalog)["2"].inputs, {
     video: ["1", 0], filename_prefix: "video/HorizonUI", format: "mov", "format.codec": "prores",
   });

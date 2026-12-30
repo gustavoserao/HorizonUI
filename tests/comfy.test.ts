@@ -2,9 +2,12 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import test from 'node:test';
-import { ComfyError, createComfyClient, normalizeComfyBaseUrl } from '../src/comfy.mjs';
+import {
+  ComfyError, createComfyClient, normalizeComfyBaseUrl,
+  type ComfyCloseEvent, type ComfyEvent, type ComfyEventOptions, type ComfyFetch,
+} from '../src/comfy.ts';
 
-const json = value => Response.json(value);
+const json = (value: unknown) => Response.json(value);
 
 test('normalizes loopback origins and rejects URLs outside the loopback HTTP API', () => {
   assert.equal(normalizeComfyBaseUrl('http://localhost:8000/'), 'http://127.0.0.1:8000');
@@ -23,11 +26,12 @@ test('normalizes loopback origins and rejects URLs outside the loopback HTTP API
 });
 
 test('requests catalog, queue, history and stats through the local API', async () => {
-  const received = [];
+  const received: [string, RequestInit][] = [];
   const client = createComfyClient({
     baseUrl: 'http://[::1]:8000',
     fetchImpl(url, options) {
       received.push([url, options]);
+      if (new URL(url).pathname.startsWith('/api/history')) return json({});
       return json({ available: true });
     },
   });
@@ -47,10 +51,10 @@ test('requests catalog, queue, history and stats through the local API', async (
 });
 
 test('discovers model categories, model names, embeddings, features and custom module examples', async () => {
-  const calls = [];
+  const calls: string[] = [];
   const templates = { 'Example Pack': ['example #1'] };
   const workflow = { version: 0.4, nodes: [], links: [] };
-  const responses = new Map([
+  const responses = new Map<string, unknown>([
     ['/api/models', ['checkpoints', 'LoRA library']],
     ['/api/models/LoRA%20library', ['a.safetensors', 'folder/b.safetensors']],
     ['/api/embeddings', ['style']],
@@ -85,16 +89,18 @@ test('discovers model categories, model names, embeddings, features and custom m
 });
 
 test('emits supported JSON WebSocket messages and disposes a loopback subscription', () => {
-  let socket;
+  let createdSocket: MockWebSocket | undefined;
   class MockWebSocket extends EventTarget {
-    constructor(url) {
+    readonly url: string;
+    closeCount = 0;
+
+    constructor(url: string) {
       super();
       this.url = url;
-      this.closeCount = 0;
-      socket = this;
+      createdSocket = this;
     }
 
-    receive(data) {
+    receive(data: unknown) {
       this.dispatchEvent(new MessageEvent('message', { data }));
     }
 
@@ -103,10 +109,15 @@ test('emits supported JSON WebSocket messages and disposes a loopback subscripti
     }
   }
 
-  const messages = [];
-  const connections = [];
-  const errors = [];
-  const options = {
+  function currentSocket() {
+    assert.ok(createdSocket);
+    return createdSocket;
+  }
+
+  const messages: ComfyEvent[] = [];
+  const connections: (string | ComfyCloseEvent)[] = [];
+  const errors: string[] = [];
+  const options: ComfyEventOptions = {
     clientId: 'horizon-session',
     WebSocketImpl: MockWebSocket,
     onOpen: () => connections.push('open'),
@@ -116,6 +127,7 @@ test('emits supported JSON WebSocket messages and disposes a loopback subscripti
   };
   const client = createComfyClient({ baseUrl: 'http://[::1]:8000' });
   const subscription = client.events(options);
+  const socket = currentSocket();
   assert.equal(socket.url, 'ws://[::1]:8000/ws?clientId=horizon-session');
   socket.dispatchEvent(new Event('open'));
   socket.receive(new Uint8Array([1, 2, 3]));
@@ -136,21 +148,23 @@ test('emits supported JSON WebSocket messages and disposes a loopback subscripti
   assert.deepEqual(messages, [progress]);
 
   const disconnected = client.events(options);
-  socket.dispatchEvent(Object.assign(new Event('close'), { code: 1006, reason: 'Disconnected', wasClean: false }));
+  const nextSocket = currentSocket();
+  nextSocket.dispatchEvent(Object.assign(new Event('close'), { code: 1006, reason: 'Disconnected', wasClean: false }));
   disconnected.close();
-  assert.equal(socket.closeCount, 0);
+  assert.equal(nextSocket.closeCount, 0);
   assert.deepEqual(connections.at(-1), { code: 1006, reason: 'Disconnected', wasClean: false });
   assert.throws(() => client.events({ ...options, clientId: 'invalid?id' }), { code: 'invalid_input' });
   assert.throws(() => client.events({ ...options, WebSocketImpl: null }), { code: 'websocket_unavailable' });
 });
 
 test('submits prompt metadata and uses explicit queue and interruption payloads', async () => {
-  const writes = [];
+  const writes: [string, unknown][] = [];
   const client = createComfyClient({
     fetchImpl(url, init) {
       const path = new URL(url).pathname;
       assert.equal(init.method, 'POST');
-      assert.equal(init.headers['Content-Type'], 'application/json');
+      assert.equal(new Headers(init.headers).get('Content-Type'), 'application/json');
+      assert.ok(typeof init.body === 'string');
       writes.push([path, JSON.parse(init.body)]);
       return path.endsWith('/prompt') ? json({ prompt_id: 'job-01', number: 5, node_errors: {} }) : new Response(null);
     },
@@ -201,7 +215,9 @@ test('uses named multipart uploads and encodes safe image and video output refer
       const request = new URL(url);
       if (request.pathname === '/api/upload/image') {
         assert.equal(init.method, 'POST');
+        assert.ok(init.body instanceof FormData);
         const image = init.body.get('image');
+        assert.ok(image instanceof File);
         assert.equal(image.name, 'a b.png');
         assert.equal(image.size, 3);
         assert.equal(init.body.get('type'), 'input');
@@ -224,7 +240,7 @@ test('uses named multipart uploads and encodes safe image and video output refer
   });
   await assert.rejects(client.uploadImage(bytes, { filename: '../a.png' }), { code: 'invalid_input' });
   await assert.rejects(client.view({ filename: 'a.png', subfolder: 'sub/../dir' }), { code: 'invalid_input' });
-  await assert.rejects(client.view({ filename: 'a.png', type: 'unknown' }), { code: 'invalid_input' });
+  await assert.rejects(Reflect.apply(client.view, client, [{ filename: 'a.png', type: 'unknown' }]), { code: 'invalid_input' });
 });
 
 test('enforces declared and streamed size limits and rejects active SVG previews', async () => {
@@ -242,7 +258,8 @@ test('enforces declared and streamed size limits and rejects active SVG previews
 });
 
 test('aborts pending requests and distinguishes external cancellation from timeouts', async () => {
-  const fetchImpl = (_url, { signal }) => new Promise((resolve, reject) => {
+  const fetchImpl: ComfyFetch = (_url, { signal }) => new Promise<Response>((_, reject) => {
+    assert.ok(signal);
     signal.addEventListener('abort', () => reject(signal.reason), { once: true });
   });
   const controller = new AbortController();
@@ -254,7 +271,7 @@ test('aborts pending requests and distinguishes external cancellation from timeo
 });
 
 test('native fetch does not follow redirects and times out during response streaming', async t => {
-  const requests = [];
+  const requests: (string | undefined)[] = [];
   const server = createServer((request, response) => {
     requests.push(request.url);
     if (request.url === '/api/queue') {
@@ -269,9 +286,11 @@ test('native fetch does not follow redirects and times out during response strea
   await once(server, 'listening');
   t.after(() => {
     server.closeAllConnections();
-    return new Promise(resolve => server.close(resolve));
+    return new Promise<void>(resolve => server.close(() => resolve()));
   });
-  const client = createComfyClient({ baseUrl: `http://127.0.0.1:${server.address().port}` });
+  const address = server.address();
+  assert.ok(address && typeof address === 'object');
+  const client = createComfyClient({ baseUrl: `http://127.0.0.1:${address.port}` });
   await assert.rejects(client.queue(), { code: 'redirect', status: 302 });
   await assert.rejects(createComfyClient({ baseUrl: client.baseUrl, timeoutMs: 200 }).stats(), { code: 'timeout' });
   assert.deepEqual(requests, ['/api/queue', '/api/system_stats']);
