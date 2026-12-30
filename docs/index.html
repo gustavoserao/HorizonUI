@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Edit video, run ComfyUI graphs, and review AI-assisted cuts in the Orca editor.">
+  <meta name="theme-color" content="#120f1b">
+  <title>HorizonUI · Video and ComfyUI for Orca</title>
+  <link rel="icon" href="https://raw.githubusercontent.com/gustavoserao/HorizonUI/v0.4.0/panel/assets/horizon-icon.png">
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <header class="wrap top">
+    <a class="brand" href="./"><img src="https://raw.githubusercontent.com/gustavoserao/HorizonUI/v0.4.0/panel/assets/horizon-icon.png" alt="" width="32" height="32">HorizonUI</a>
+    <nav aria-label="Main navigation">
+      <a href="#workflow">Workflow</a>
+      <a href="https://github.com/gustavoserao/HorizonUI">GitHub</a>
+    </nav>
+  </header>
+  <main>
+    <section class="wrap hero">
+      <p class="eyebrow">Video &amp; ComfyUI for Orca</p>
+      <h1>Make the cut<br>inside Orca.</h1>
+      <p class="intro">Edit clips, titles, and audio in a timeline. Build local ComfyUI workflows and bring their outputs straight into your edit.</p>
+      <div class="actions">
+        <a class="button primary" href="#install">Install HorizonUI</a>
+        <a class="button" href="https://github.com/gustavoserao/HorizonUI/releases/latest">Release on GitHub ↗</a>
+      </div>
+      <figure class="feature hero-shot">
+        <img src="media/studio.webp" alt="The Beyond the horizon demo with its media bin, sunset preview and multitrack timeline" width="1680" height="1278">
+        <figcaption>Beyond the horizon, a sample project included with HorizonUI.</figcaption>
+      </figure>
+    </section>
+
+    <section class="wrap section" id="install">
+      <h2>Install in Orca</h2>
+      <p>Use Orca 1.4.328 or later. In <strong>Settings → Plugins</strong>, search for <strong>HorizonUI</strong>, select <strong>Install</strong>, and review the worker permissions.</p>
+      <p>You can also install this release directly from GitHub using the Orca CLI.</p>
+      <div class="command">
+        <code id="install-command">orca plugin install gustavoserao/HorizonUI@v0.4.0 --json</code>
+        <button type="button" id="copy-command" hidden>Copy</button>
+      </div>
+      <p class="quiet">The CLI prints a follow-up command with the approval fingerprint. Review the permissions and run that command. In an Orca workspace, choose <strong>+ → HorizonUI Studio</strong>.</p>
+      <a class="text-link" href="https://orca.dev/plugins/gustavoserao/horizonui">View in the Orca marketplace ↗</a>
+    </section>
+
+    <section class="wrap section" id="workflow">
+      <h2>From workflow to timeline</h2>
+      <div class="steps">
+        <article><h3>Edit a sequence</h3><p>Import footage, stills, or audio. Trim and split clips, add timed titles, and export in landscape, portrait, or square.</p></article>
+        <article><h3>Generate locally</h3><p>Connect a local ComfyUI server to build or import a graph. Run it and send supported outputs to the timeline.</p></article>
+        <article><h3>Review AI edits</h3><p>Use a signed-in Codex or Claude Code CLI to propose cuts from your brief and optional timestamped notes. Review the plan before applying it.</p></article>
+      </div>
+      <div class="gallery">
+        <figure class="feature"><a href="media/comfyui.webp"><img loading="lazy" src="media/comfyui.webp" alt="A local ComfyUI graph that combines two images and saves a video" width="1680" height="1278"></a><figcaption>Build and run ComfyUI graphs in a dedicated editor tab.</figcaption></figure>
+        <figure class="feature"><a href="media/ai-edit.webp"><img loading="lazy" src="media/ai-edit.webp" alt="The AI edit panel with a sample trimming request" width="1680" height="1278"></a><figcaption>Describe a cut and ask the selected assistant for a plan.</figcaption></figure>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap footer">
+    <span>HorizonUI is an independent plugin for Orca.</span>
+    <a href="https://github.com/gustavoserao/HorizonUI#try-it">Read the full guide ↗</a>
+  </footer>
+</body>
+</html>

@@ -1,16 +1,29 @@
 # HorizonUI
 
-HorizonUI is a TypeScript studio for Orca. **Edit** brings together a media bin, video preview
-and an editing timeline. **Generate** uses the local ComfyUI engine for image and video workflows.
-A rendered image or video can be sent from the generation history to the editing timeline.
+**Edit video and run local ComfyUI workflows inside Orca.**
 
-## Start
+[Project site](https://gustavoserao.github.io/HorizonUI/) · [Orca marketplace](https://orca.dev/plugins/gustavoserao/horizonui) · [Latest release](https://github.com/gustavoserao/HorizonUI/releases/latest)
 
-1. Use Orca 1.4.328 or later. In **Settings → Plugins → Development folders**, add this repository.
-   The CLI equivalent is `orca plugin dev load . --json`.
-2. Review the worker permission, then choose **+ → HorizonUI Studio** in Orca. The studio opens in the main editor area.
-3. Import your media or open the [*Beyond the horizon* example](examples/beyond-the-horizon.horizon-edit.json). Start a local ComfyUI
-   server when you want to use **Generate**. The default is `http://127.0.0.1:8188`.
+![HorizonUI Studio with a sunset preview and an editing timeline](docs/media/cover.webp)
+
+## Install
+
+Requires **Orca 1.4.328 or later**. No npm install or build step is needed.
+
+- **In Orca** — Open **Settings → Plugins**, search for **HorizonUI**, then choose **Install** and review the trusted-worker permissions.
+- **Install from GitHub** — Run this in a terminal with the Orca CLI:
+
+  ```sh
+  orca plugin install gustavoserao/HorizonUI@v0.4.0 --json
+  ```
+
+  Orca prints the permissions and a command with the approval fingerprint for this release. Review the prompt and run that command to finish installing.
+
+## Try it
+
+1. In an Orca workspace, choose **+ → HorizonUI Studio** to create a project, or open [Beyond the horizon](examples/beyond-the-horizon.horizon-edit.json) from a local copy of this repository to try the bundled demo.
+2. Import media, add a clip to the timeline, and press **Play**. Select a clip to trim it or move the playhead and choose **Split**.
+3. Choose **Export video**, then **Save video**. Editing and exporting the bundled demo require only Orca.
 
 ## Edit
 
@@ -31,6 +44,8 @@ A rendered image or video can be sent from the generation history to the editing
   the host's 64 MiB save limit.
 
 ## Edit with GPT or Claude
+
+![AI edit dialog with an example trimming request](docs/media/ai-edit.webp)
 
 Open **AI edit** from the timeline studio. Choose **GPT · Codex** or **Claude**, select an
 editing skill, and describe the changes. Optionally paste timestamped notes or a transcript,
@@ -53,6 +68,8 @@ first second of the resulting edit.”
 
 ## Generate
 
+![ComfyUI node graph in the HorizonUI Generate editor](docs/media/comfyui.webp)
+
 - Open **Text to image** to select a local checkpoint, describe an image and build the workflow.
   A model compatible with the standard checkpoint-loader workflow is required.
 - Build graphs with nodes discovered from ComfyUI. Import workflow JSON, API prompt JSON or
@@ -61,6 +78,8 @@ first second of the resulting edit.”
   previews. Choose **Add to timeline** on a supported output to use it in **Edit**.
 - Open a `.horizon.json` workflow in a full Orca editor tab. Try the model-free
   [image workflow](examples/starter.horizon.json) or the [video workflow](examples/color-video.horizon.json).
+
+Start ComfyUI locally first. The default endpoint is `http://127.0.0.1:8188`.
 
 HorizonUI's worker connects to ComfyUI over loopback and uses its own storage for the connection
 URL and workflow draft. It contacts the selected model provider only when an edit plan is requested. ComfyUI and its installed nodes execute with their own permissions.
@@ -85,9 +104,9 @@ The smoke command reads the local catalog and queue. The execute variant additio
 one model-free workflow and verifies its temporary PNG. The worker, graph, media metadata and
 timeline model are in `src/`. Orca views and the player are in `panel/`.
 
-For release packaging, validate on the target Orca version, update the versions in
-`orca-plugin.json` and `package.json`, and tag the reviewed commit in the publishing repository.
-[Orca plugin authoring guide](https://github.com/stablyai/orca/blob/main/docs/reference/plugin-authoring.md)
+For local development, load the folder with `orca plugin dev load . --json`.
+For a release, keep both version fields in sync, tag the validated commit as `v<version>`,
+and keep the `orca-plugin` topic on the public repository. See the [Orca publishing guide](https://github.com/stablyai/orca/blob/main/docs/reference/plugin-authoring.md#4-list-it-in-the-orca-plugin-directory).
 
 HorizonUI is an independent project. [ComfyUI](https://github.com/Comfy-Org/ComfyUI) and
 [Orca](https://github.com/stablyai/orca) are separate projects.

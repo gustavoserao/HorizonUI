@@ -51,5 +51,32 @@
       "kind": "storage:own"
     }
   ],
-  "icon": "panel/assets/horizon-icon.png"
+  "icon": "panel/assets/horizon-icon.png",
+  "author": {
+    "name": "Gustavo Serão",
+    "url": "https://github.com/gustavoserao"
+  },
+  "repository": "https://github.com/gustavoserao/HorizonUI",
+  "homepage": "https://gustavoserao.github.io/HorizonUI/",
+  "cover": {
+    "path": "docs/media/cover.webp",
+    "alt": "HorizonUI Studio with a mountain sunset in the preview and a title on the timeline"
+  },
+  "screenshots": [
+    {
+      "path": "docs/media/studio.webp",
+      "alt": "The Beyond the horizon project with its media bin, preview, and visual, title and audio tracks",
+      "caption": "Assemble a video in the Orca editor."
+    },
+    {
+      "path": "docs/media/comfyui.webp",
+      "alt": "A connected ComfyUI graph that combines two images and saves a video",
+      "caption": "Build and run a local ComfyUI workflow."
+    },
+    {
+      "path": "docs/media/ai-edit.webp",
+      "alt": "The AI edit dialog with GPT selected and a sample trimming request",
+      "caption": "Describe a cut and review the proposed edits."
+    }
+  ]
 }
